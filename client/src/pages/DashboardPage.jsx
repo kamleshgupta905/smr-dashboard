@@ -34,9 +34,13 @@ export default function DashboardPage({
   const [hoveredCpiBucket, setHoveredCpiBucket] = useState(null);
 
   useEffect(() => {
-    getDashboardAnalytics().then(res => {
-      setAnalyticsData(res?.data || res || null);
+    let disposed = false;
+    const refresh = () => getDashboardAnalytics().then(res => {
+      if (!disposed && res?.success !== false) setAnalyticsData(res?.data || res || null);
     }).catch(() => {});
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => { disposed = true; clearInterval(timer); };
   }, []);
 
   // Memoize normalized surveys so it doesn't recompute on every render

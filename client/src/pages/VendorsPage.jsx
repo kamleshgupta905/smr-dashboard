@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Eye,
   Edit2,
@@ -127,9 +127,10 @@ function CountriesSelector({ selected = [], onChange, countries = [] }) {
   }, [countries, filter]);
 
   const toggle = (code) => {
-    const isSelected = selected.includes(code);
+    const country = countries.find(item => item.code === code);
+    const isSelected = selected.includes(code) || selected.includes(country?.id);
     if (isSelected) {
-      onChange(selected.filter(c => c !== code));
+      onChange(selected.filter(c => c !== code && c !== country?.id));
     } else {
       onChange([...selected, code]);
     }
@@ -228,7 +229,7 @@ function CountriesSelector({ selected = [], onChange, countries = [] }) {
               <input
                 type="checkbox"
                 checked={isSel}
-                onChange={(e) => { e.stopPropagation(); toggleCountry(c.id); }}
+                onClick={e => e.stopPropagation()} onChange={() => toggle(c.code)}
                 style={{ cursor: 'pointer' }}
               />
               <span style={{
@@ -327,7 +328,7 @@ function RestrictionsAndContacts({ blockedClients = [], onBlockedChange, contact
                   userSelect: 'none'
                 }}
               >
-                <input type="checkbox" checked={isBlocked} onChange={(e) => { e.stopPropagation(); toggleBlockedClient(cId); }} style={{ cursor: 'pointer' }} />
+                <input type="checkbox" checked={isBlocked} onClick={e => e.stopPropagation()} onChange={() => toggleClient(cId)} style={{ cursor: 'pointer' }} />
                 <span style={{ fontSize: '11.5px', fontWeight: isBlocked ? 700 : 500, color: isBlocked ? '#DC2626' : '#1E293B', flex: 1, wordBreak: 'break-word', lineHeight: '1.25' }} title={cName}>
                   {cName}
                 </span>
@@ -811,11 +812,20 @@ export default function VendorsPage({ onNavigate, globalSearch = '', showToast, 
     document.body.removeChild(link);
   };
 
-  const fetchVendorsList = async () => {
-    setLoading(true);
+  const vendorsRequestActive = useRef(false);
+  const fetchVendorsList = async (silent = false) => {
+    if (vendorsRequestActive.current) return;
+    vendorsRequestActive.current = true;
+    if (!silent) setLoading(true);
     try {
-      const res = await getVendors();
-      if (res?.totalVendors) {
+      const res = await getVendors({ limit: 250, page: 1 });
+      const allRows = [...(res.data || [])];
+      for (let page = 2; page <= (res.totalPages || 1); page += 1) {
+        const batch = await getVendors({ limit: 250, page });
+        allRows.push(...(batch.data || []));
+      }
+      res.data = allRows;
+      if (res?.totalVendors !== undefined) {
         setTotalServerVendors(res.totalVendors);
       }
       const rawList = res?.data || res || [];
@@ -844,14 +854,15 @@ export default function VendorsPage({ onNavigate, globalSearch = '', showToast, 
       }
     } catch (err) {
       console.error('Failed to load vendors from API:', err);
-      setVendors([]);
     } finally {
+      vendorsRequestActive.current = false;
       setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchVendorsList();
+    const refreshTimer = setInterval(() => fetchVendorsList(true), 15000);
     getProjects().then(res => {
       if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
         setProjectsList(res.data);
@@ -865,6 +876,7 @@ export default function VendorsPage({ onNavigate, globalSearch = '', showToast, 
     getClients().then(list => {
       if (Array.isArray(list) && list.length > 0) setClientsList(list);
     }).catch(() => {});
+    return () => clearInterval(refreshTimer);
   }, []);
 
   const handleCreate = async (e) => {
@@ -1017,14 +1029,8 @@ export default function VendorsPage({ onNavigate, globalSearch = '', showToast, 
         String(v.vendor_id) !== String(id) && 
         String(v.id) !== String(id)
       )));
-      if (selectedVendor && (
-        String(selectedVendor.vendor_id) === String(id) || 
-        String(selectedVendor._id) === String(id) || 
-        String(selectedVendor.vendor_code) === String(id) ||
-        String(selectedVendor.id) === String(id)
-      )) {
-        setSelectedVendor(null);
-      }
+      setExpandedVendorId(prev => String(prev) === String(id) ? null : prev);
+      setTotalServerVendors(prev => Math.max(0, prev - 1));
       if (showToast) showToast('Vendor integration removed successfully.', 'success');
     } catch (err) {
       console.error('Failed to delete vendor:', err);

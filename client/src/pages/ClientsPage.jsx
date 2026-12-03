@@ -1163,6 +1163,15 @@ export default function ClientsPage({ onNavigate, globalSearch = '', showToast, 
                     </div>
 
                     <div>
+                      <button type="button" className="btn btn-secondary" onClick={() => setFormData(prev => ({
+                        ...prev, client_name: 'TNB Global Connect', client_code: 'TNB_GLOBAL', apiType: 'custom',
+                        feed_api_url: 'https://supply-api.tnbglobalconnect.com/api/v1/surveys',
+                        master_data_url: 'https://supply-api.tnbglobalconnect.com/api/v1/collection/languages',
+                        s2s_callback_url: '', api_token: '', secret_key: ''
+                      }))}>Use TNB Global Connect settings</button>
+                      <p style={{ fontSize: '12px', color: '#64748b' }}>TNB setup requires an API key and confirmation of respondent ID and callback signing rules before activation.</p>
+                    </div>
+                    <div>
                       <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#1d2c48', marginBottom: '4px' }}>API Architecture</label>
                       <select
                         className="input-control"

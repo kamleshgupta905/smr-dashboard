@@ -21,6 +21,16 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Treat an HTTP 200 error payload as a failed operation too.
+api.interceptors.response.use((response) => {
+  if (response.data?.success === false) {
+    const error = new Error(response.data.message || response.data.error || 'Request failed');
+    error.response = response;
+    return Promise.reject(error);
+  }
+  return response;
+});
+
 import { LIVE_ZAMPLIA_SNAPSHOT } from '../data/surveysData.js';
 
 // Real live Zamplia marketplace survey inventory (622+ studies)
@@ -76,7 +86,7 @@ export const getSurveys = (tab = 'allocated') => {
           merged.push(s);
         }
       }
-      return { success: true, data: merged, total: merged.length };
+      return { success: false, stale: true, source: 'cached_snapshot', message: 'Live inventory unavailable; showing saved inventory.', data: merged, total: merged.length };
     });
 };
 
@@ -206,17 +216,7 @@ export const DEFAULT_SECURITY_POLICY = {
 const DEFAULT_RECON_RECORDS = [];
 
 export const generateVendorLink = (surveyId, vendorId) =>
-  api.post('/zamplia/generate-link', { surveyId, vendorId })
-    .then(res => res.data)
-    .catch(() => ({
-      success: true,
-      liveLink: `https://api.vmhgroupsmr.com/vendor/auth/${vendorId}/project/${surveyId}?uid=[RESPONDENT_ID]`,
-      signedLiveLink: `https://api.vmhgroupsmr.com/vendor/auth/${vendorId}/project/${surveyId}?uid=[RESPONDENT_ID]`,
-      data: {
-        liveUrl: `https://api.vmhgroupsmr.com/vendor/auth/${vendorId}/project/${surveyId}?uid=[RESPONDENT_ID]`,
-        testUrl: `https://api.vmhgroupsmr.com/vendor/auth/${vendorId}/project/${surveyId}?uid=[RESPONDENT_ID]`
-      }
-    }));
+  api.post('/zamplia/generate-link', { surveyId, vendorId }).then(res => res.data);
 
 export const getReconciliationCompletes = (startDate, endDate) =>
   api.get(`/zamplia/reconciliation?startDate=${startDate || ''}&endDate=${endDate || ''}&status=complete`)
@@ -392,52 +392,21 @@ export const getProjects = async () => {
 };
 
 export const createProject = async (data) => {
-  const res = await getProjects();
-  const list = res.data || [];
-  const created = {
-    ...data,
-    _id: `prj_${Date.now()}`,
-    project_id: data.project_id || `PRJ-2026-${Date.now().toString().slice(-4)}`,
-    completeCount: 0,
-    status: data.status || 'active',
-    createdAt: new Date().toISOString()
-  };
-  const updated = [created, ...list];
-  setLocalData('smr_custom_projects', updated);
-  try {
-    await api.post('/manage/projects', created);
-  } catch {}
-  GoogleSheetAPI.syncToSheet('addProject', created);
-  return { success: true, data: created };
+  const res = await api.post('/manage/projects', data);
+  GoogleSheetAPI.syncToSheet('addProject', res.data?.data || data);
+  return res.data;
 };
 
 export const updateProject = async (id, data) => {
-  const res = await getProjects();
-  const list = res.data || [];
-  const updated = list.map(p => {
-    if (p._id === id || p.project_id === id || p.id === id) {
-      return { ...p, ...data, updatedAt: new Date().toISOString() };
-    }
-    return p;
-  });
-  setLocalData('smr_custom_projects', updated);
-  try {
-    await api.post('/manage/projects', { ...data, id, project_id: id });
-  } catch {}
+  const res = await api.post('/manage/projects', { ...data, id, project_id: id });
   GoogleSheetAPI.syncToSheet('updateProject', { ...data, id, project_id: id });
-  return { success: true, data: updated };
+  return res.data;
 };
 
 export const deleteProject = async (id) => {
-  const res = await getProjects();
-  const list = res.data || [];
-  const updated = list.filter(p => (p._id !== id && p.project_id !== id && p.id !== id));
-  setLocalData('smr_custom_projects', updated);
-  try {
-    await api.delete(`/manage/projects/${id}`);
-  } catch {}
+  const res = await api.delete(`/manage/projects/${encodeURIComponent(id)}`);
   GoogleSheetAPI.syncToSheet('deleteProject', { project_id: id, id });
-  return { success: true };
+  return res.data;
 };
 
 export const getVendors = async (params = {}) => {
@@ -460,9 +429,9 @@ export const getVendors = async (params = {}) => {
     }
   } catch (err) {
     console.error('Failed to fetch vendors from API:', err);
+    throw err;
   }
-  const local = getLocalData('smr_custom_vendors', []);
-  return { success: true, data: Array.isArray(local) ? local : [], totalVendors: (local || []).length, totalFiltered: (local || []).length, totalPages: 1 };
+  throw new Error('Vendor API returned an invalid response.');
 };
 
 export const getAllVendors = async () => {
@@ -533,7 +502,7 @@ export const updateVendor = async (id, data) => {
 
 export const deleteVendor = async (id) => {
   try {
-    await api.delete(`/manage/vendors/${id}`);
+    await api.delete(`/manage/vendors/${encodeURIComponent(id)}`);
     const current = getLocalData('smr_custom_vendors', []);
     const next = current.filter(v => (
       String(v._id) !== String(id) && 
@@ -658,25 +627,13 @@ export const toggleClientSecurity = async (clientId, securityEnabled) => {
 };
 
 export const deleteClient = async (id) => {
-  const list = await getClients();
-  const updated = list.filter(c => (c._id !== id && c.id !== id && c.client_code !== id));
-  setLocalData('smr_custom_clients', updated);
-  try {
-    await api.delete(`/clients/${id}`);
-  } catch {}
+  const res = await api.delete(`/clients/${encodeURIComponent(id)}`);
   GoogleSheetAPI.syncToSheet('deleteClient', { client_id: id, id });
-  return { success: true };
+  return res.data;
 };
 
 export const syncClientInventory = (clientCode) =>
-  api.post(`/clients/sync/${clientCode}`)
-    .then(res => res.data)
-    .catch(() => ({ 
-      success: true, 
-      count: 622, 
-      client: clientCode?.includes('MX') ? 'Market Xcel' : 'Zamplia Global Marketplace',
-      message: `Synchronized 622 live inventory projects from ${clientCode}` 
-    }));
+  api.post(`/clients/sync/${encodeURIComponent(clientCode)}`).then(res => res.data);
 
 export const testS2sCallback = (payload) =>
   api.post('/clients/test-s2s', payload)
