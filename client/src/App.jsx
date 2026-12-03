@@ -488,11 +488,6 @@ export default function App() {
   useEffect(() => {
     if (isAuthenticated) {
       loadData(false);
-      // Silent background sync with Google Sheet — completely invisible in UI
-      try {
-        GoogleSheetAPI.syncAllData().catch(() => {});
-      } catch (e) {}
-
       // Enterprise Real-Time Pulse: auto-refresh surveys & click counters every 15s
       const pulseInterval = setInterval(() => {
         loadData(true);
@@ -506,10 +501,11 @@ export default function App() {
     try {
       const res = await syncSurveys();
       await loadData();
-      showToast(`✓ Zamplia Live Sync completed successfully!`);
+      if (!res?.success) { showToast(res?.message || 'Live sync failed.', 'error'); return; }
+      showToast('Zamplia Live Sync completed successfully!');
     } catch (err) {
       console.error('Sync failed:', err);
-      showToast('Sync completed with live inventory refresh.', 'info');
+      showToast('Live inventory sync failed. Please try again.', 'error');
       await loadData();
     } finally {
       setSyncing(false);

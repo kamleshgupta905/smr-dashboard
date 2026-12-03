@@ -154,8 +154,8 @@ function zampliaRequest(string $endpoint, array $params = [], string $method = '
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
     curl_setopt($ch, CURLOPT_TIMEOUT, 12);
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'ZAMP-KEY: ' . $ZAMPLIA_API_KEY,
@@ -3557,35 +3557,59 @@ if ($normalizedRoute === 'vendors' || $normalizedRoute === 'manage/vendors' || s
         }
     }
 
-    // DELETE: Fully delete vendor from MySQL & store
+    // Delete only unused integrations. Preserve vendors with financial/traffic history.
     if ($method === 'DELETE') {
         $targetId = '';
-        if (preg_match('#(?:manage/)?vendors/([^/?]+)#', $normalizedRoute, $vm)) {
-            $targetId = trim($vm[1]);
+        if (preg_match('#^(?:manage/)?vendors/([^/?]+)$#', $normalizedRoute, $vm)) {
+            $targetId = trim(rawurldecode($vm[1]));
         }
-        if (empty($targetId)) {
-            $targetId = trim($_GET['id'] ?? ($_GET['vendor_id'] ?? ($body['id'] ?? ($body['vendor_id'] ?? ''))));
+        if ($targetId === '' || !$db) {
+            http_response_code($db ? 400 : 503);
+            echo json_encode(['success' => false, 'message' => $db ? 'Vendor ID is required.' : 'Database unavailable; nothing was deleted.']);
+            exit;
         }
-
-        if (!empty($targetId) && $db) {
-            try {
-                $db->prepare("DELETE FROM vendorlists WHERE vendor_id = ? OR id = ?")->execute([$targetId, $targetId]);
-                $db->prepare("DELETE FROM vendor WHERE vendor_id = ? OR id = ?")->execute([$targetId, $targetId]);
-                $db->prepare("DELETE FROM vendor_settings WHERE vendor_id = ?")->execute([$targetId]);
-                $db->prepare("DELETE FROM vendor_contacts WHERE vendor_id = ?")->execute([$targetId]);
-                $db->prepare("DELETE FROM vendor_allotments WHERE vendor_id = ?")->execute([$targetId]);
-                $db->prepare("DELETE FROM vendor_billing WHERE vendor_id = ?")->execute([$targetId]);
-                logActivity($db, 'vendorlists', $targetId, 'Vendor Removed', ['vendor_id' => $targetId]);
-            } catch (Throwable $e) {}
+        try {
+            // Refuse deletion when rollback cannot protect all participating tables.
+            $engineCheck = $db->query("SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('vendorlists','vendor','vendor_settings','vendor_contacts','vendor_allotments','vendor_billing')");
+            $engines = $engineCheck->fetchAll(PDO::FETCH_ASSOC);
+            if (count($engines) !== 6 || array_filter($engines, fn($table) => strtoupper((string)$table['ENGINE']) !== 'INNODB')) {
+                throw new RuntimeException('Vendor tables require transactional storage before deletion.');
+            }
+            $db->beginTransaction();
+            $lookup = $db->prepare('SELECT id, vendor_id FROM vendorlists WHERE vendor_id = ? LIMIT 1 FOR UPDATE');
+            $lookup->execute([$targetId]);
+            $vendorRecord = $lookup->fetch(PDO::FETCH_ASSOC);
+            if (!$vendorRecord) {
+                $db->rollBack();
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'Vendor not found.']);
+                exit;
+            }
+            // A delete must never remove the rows used to calculate historical payouts.
+            $history = $db->prepare('SELECT COUNT(*) FROM leads WHERE vendor_id = ?');
+            $history->execute([$targetId]);
+            $payments = $db->prepare('SELECT COUNT(*) FROM payments WHERE vendor_id = ? OR vendor_id = ?');
+            $payments->execute([$targetId, $vendorRecord['id']]);
+            $counts = $db->prepare('SELECT COALESCE(SUM(clicks_count + complete_count + terminates_count), 0) FROM vendor WHERE vendor_id = ?');
+            $counts->execute([$targetId]);
+            if ((int)$history->fetchColumn() > 0 || (int)$payments->fetchColumn() > 0 || (int)$counts->fetchColumn() > 0) {
+                $db->rollBack();
+                http_response_code(409);
+                echo json_encode(['success' => false, 'message' => 'This vendor has traffic or payment history. Deletion is blocked to preserve your data.']);
+                exit;
+            }
+            foreach (['vendor_settings', 'vendor_contacts', 'vendor_allotments', 'vendor_billing', 'vendor', 'vendorlists'] as $table) {
+                $db->prepare("DELETE FROM `{$table}` WHERE vendor_id = ?")->execute([$targetId]);
+            }
+            $db->commit();
+            logActivity($db, 'vendorlists', $vendorRecord['id'], 'Vendor Removed', ['vendor_id' => $targetId]);
+            echo json_encode(['success' => true, 'deleted' => $targetId]);
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            error_log('Vendor deletion failed: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Vendor deletion failed. Database changes were rolled back.']);
         }
-        if (!empty($targetId) && file_exists($vendorsFile)) {
-            try {
-                $vList = json_decode((string)file_get_contents($vendorsFile), true) ?: [];
-                $vList = array_values(array_filter($vList, fn($x) => ($x['vendor_id'] ?? $x['_id'] ?? '') !== $targetId));
-                file_put_contents($vendorsFile, json_encode($vList, JSON_PRETTY_PRINT), LOCK_EX);
-            } catch (Throwable $e) {}
-        }
-        echo json_encode(['success' => true, 'deleted' => $targetId]);
         exit;
     }
 
@@ -4582,11 +4606,12 @@ if ($normalizedRoute === 'clients' || str_starts_with($normalizedRoute, 'clients
 
         if (preg_match('#clients/sync/([^/?]+)#', $normalizedRoute, $cm)) {
             $syncClient = $cm[1];
+            http_response_code(501);
             echo json_encode([
-                'success' => true,
-                'count' => 622,
+                'success' => false,
+                'count' => 0,
                 'client' => $syncClient,
-                'message' => "Synchronized 622 live inventory projects from {$syncClient}"
+                'message' => 'Inventory synchronization is not configured for this client. No projects were imported.'
             ]);
             exit;
         }

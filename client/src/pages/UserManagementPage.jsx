@@ -341,8 +341,9 @@ export default function UserManagementPage({ currentUser, onImpersonateUser, onE
     setFormSuccess('');
 
     let permissions = user.menu_permissions || [];
+    let permRes;
     try {
-      const permRes = await getUserPermissions(user.id);
+      permRes = await getUserPermissions(user.id);
       if (permRes?.menu_ids && Array.isArray(permRes.menu_ids)) {
         permissions = permRes.menu_ids;
       }
