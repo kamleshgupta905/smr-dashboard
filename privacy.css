@@ -58,8 +58,7 @@ body .vmh-receipt{color:#075943!important;background:#e5f8f1;border-radius:13px;
 #subscribe .ft-signup h4{font-size:15px;color:#093362;font-weight:650;margin:0 0 10px;letter-spacing:-.015em}
 @media(min-width:801px) and (max-width:1000px){
  .vmh-footer #subscribe .ft-signup{grid-area:1/3/3/4}
- .vmh-footer #subscribe>h3{align-self:end}
- .vmh-footer #subscribe>p{align-self:start}
+ .vmh-footer #subscribe>p{grid-row:1/3;align-self:center;margin-top:0}
  .vmh-footer #subscribe .ft-signup .privacy-check{margin-bottom:0}
 }
 @media(max-width:800px){

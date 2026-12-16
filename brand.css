@@ -80,8 +80,6 @@ body .vmh-consent{position:fixed;inset:auto 0 0;z-index:60;display:flex;align-it
 .vmh-consent svg,.vmh-consent a{color:#0046ae}
 .vmh-consent a{text-decoration:underline;text-underline-offset:3px}
 .vmh-consent button{border-radius:40px;font-weight:600;font-size:13px;padding:9px 18px}
-.vmh-consent button:last-child{background:#0046ae;color:white}
-.vmh-consent button:first-child:hover{background:#ecf3ff}
 body:has(.vmh-consent) footer{padding-bottom:76px}
 .vmh-account{margin:auto;color:#111728;padding:0;border:0;width:min(93vw,445px);border-radius:26px;background:white;max-height:93dvh;box-shadow:0 18px 90px #0c1c3c33}
 .vmh-account::backdrop{background:#05163080;backdrop-filter:blur(8px)}
@@ -190,7 +188,6 @@ html{scroll-padding-top:90px}
 .cookie-buttons{padding-top:12px}
 .cookie-buttons button{flex:auto;padding:10px}
 .vmh-consent>div{white-space:nowrap}
-.vmh-consent button:first-child{color:#0046ae}
 .vmh-account input[name=password]{padding-right:43px}
 body:has(.vmh-account[open]){overflow:hidden}
 .policy-view{padding:38px 0 90px;background:linear-gradient(#f6faff,white 370px)}
