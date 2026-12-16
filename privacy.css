@@ -1,0 +1,68 @@
+body .vmh-consent{padding:15px max(4%,18px);line-height:1.55;max-height:50dvh;overflow:auto}
+.vmh-consent p{max-width:790px}
+.vmh-consent>svg{flex-shrink:0}
+body .vmh-consent>div{display:flex;gap:6px}
+body .vmh-consent button{background:#0046ae;color:#fff}
+body .vmh-consent button:hover{background:#032e76}
+body:has(.vmh-consent) footer{padding-bottom:125px}
+.privacy-note{display:flex;align-items:center;gap:15px;position:fixed;bottom:15px;left:50%;transform:translateX(-50%);width:min(480px,94%);background:#092352;color:white;border-radius:15px;padding:16px 20px;z-index:75;font-size:14px}
+.privacy-modal[open]{max-height:90dvh;overflow:auto}
+.privacy-modal a,.privacy-check a,.pr-link,#rfq-consent+label a{color:#0046ae;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.privacy-modal [role=status]{margin:18px 0}
+.privacy-modal [role=status] button{white-space:normal;height:auto;line-height:1.4}
+body .privacy-check{display:flex;gap:10px;align-items:flex-start;color:#425470;font-size:13px;line-height:1.6;font-weight:450}
+body .privacy-check input[type=checkbox]{appearance:auto;width:17px;height:17px;flex:none;margin:2px 0;accent-color:#0046ae}
+#subscribe .privacy-check{margin:14px 0;font-size:12px;max-width:380px}
+.ft-privacy{border-top:1px solid #dae5f4;padding:28px 0}
+.vmh-footer .ft-privacy h3{font-size:17px;color:#082758;margin:0 0 7px}
+.ft-privacy p{font-size:13px;line-height:1.7;color:#485a73;max-width:1050px}
+.ft-privacy nav,.ft-privacy button,.pr-heading,.vmh-receipt{display:flex;align-items:center;gap:10px}
+.ft-privacy nav{flex-wrap:wrap;gap:10px 26px;margin-top:15px;font-size:13px;color:#0046ae;font-weight:620}
+.ft-privacy button{text-align:left}
+.ft-privacy :is(a,button):hover{text-decoration:underline;text-underline-offset:4px}
+.privacy-request{scroll-margin-top:95px;background:linear-gradient(150deg,#f0f6ff,white 52%);border:1px solid #ccdef6;border-radius:20px;box-shadow:0 12px 35px #143d770a;padding:clamp(16px,3vw,32px);margin-bottom:35px}
+.pr-heading{color:#0046ae;margin-bottom:10px}
+.pr-heading svg{flex-shrink:0}
+.policy-columns .privacy-request h2{font-size:clamp(21px,3vw,26px);margin:0;letter-spacing:-.04em}
+.policy-columns .privacy-request p{font-size:14px;line-height:1.65}
+.privacy-request form,.pr-grid{display:grid;gap:17px;grid-template-columns:minmax(0,1fr)}
+.privacy-request form{margin-top:21px}
+.pr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.privacy-request label:not(.privacy-check){display:grid;gap:7px;grid-template-columns:minmax(0,1fr);font-size:14px;font-weight:620;color:#132c50}
+.privacy-request :is(select,textarea,input[type=email]){width:100%;min-width:0;padding:11px 12px;background:white;border:1px solid #bbcde6;border-radius:9px;color:#172f54;line-height:1.5;font-size:15px;font-weight:420}
+.privacy-request :is(select,textarea,input):focus-visible{outline:2px solid #0756b8;outline-offset:2px}
+.privacy-request small{font-size:12px;line-height:1.5;margin-top:-11px;color:#516482}
+.privacy-request button[type=submit]{justify-self:start;max-width:100%;white-space:normal}
+.privacy-request [role=alert]{color:#a62029}
+body .vmh-receipt{color:#075943!important;background:#e5f8f1;border-radius:13px;padding:15px;font-size:14px;font-weight:600;overflow-wrap:anywhere;flex-wrap:wrap}
+@media(max-width:900px){
+ body .vmh-consent{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:12px}
+ body .vmh-consent>div{grid-column:span 2;justify-content:center}
+ body:has(.vmh-consent) footer{padding-bottom:210px}
+}
+@media(max-width:640px){
+ .pr-grid{grid-template-columns:minmax(0,1fr)}
+ .ft-privacy nav{flex-direction:column;align-items:flex-start;gap:16px}
+ .privacy-request :is(select,textarea,input[type=email]){font-size:16px}
+ body .vmh-consent{padding:13px 4%}
+ body .vmh-consent button{padding:10px 5px;font-size:12px}
+ .privacy-request button[type=submit]{padding:12px 15px;font-size:14px}
+}
+
+#request:focus{outline:2px solid #86b3f5;outline-offset:3px}
+#request .pr-link{display:inline;background:none;color:#0046ae;font:inherit;font-weight:600;padding:0;margin:0;line-height:inherit}
+#request form>button[type=submit]{display:inline-flex;align-items:center;gap:10px;background:#0046ae;color:white;text-decoration:none;margin:0;border-radius:32px}
+#request form>button[type=submit]:hover{background:#032e76}
+
+#subscribe .ft-signup{min-width:0}
+#subscribe .ft-signup h4{font-size:15px;color:#093362;font-weight:650;margin:0 0 10px;letter-spacing:-.015em}
+@media(min-width:801px) and (max-width:1000px){
+ .vmh-footer #subscribe .ft-signup{grid-area:1/3/3/4}
+ .vmh-footer #subscribe>h3{align-self:end}
+ .vmh-footer #subscribe>p{align-self:start}
+ .vmh-footer #subscribe .ft-signup .privacy-check{margin-bottom:0}
+}
+@media(max-width:800px){
+ #subscribe .ft-signup{margin-inline:auto;max-width:370px}
+ #subscribe .ft-signup .privacy-check{text-align:left}
+}

@@ -1,0 +1,23 @@
+.policy-date{color:#cfe3ff;margin-top:15px;font-size:13px;font-weight:510}
+.policy-columns .vmh-policy{min-width:0}
+.policy-columns .vmh-policy>p:first-child{margin:0 0 25px;font-size:18px;line-height:1.65;color:#293c57}
+.policy-columns .policy-index{padding:25px 27px;background:#f4f8ff;border:1px solid #dce8fa;border-radius:17px;scroll-margin-top:22px}
+.policy-columns .policy-index h2{font-size:18px;margin:0 0 13px}
+.policy-index ol{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.policy-columns .policy-index a{display:flex;gap:10px;font-size:13.5px;font-weight:570;line-height:1.5;letter-spacing:-.01em;color:#163967;padding:6px 0;text-decoration:none}
+.policy-columns .policy-index a:hover{color:#0046ae;text-decoration:underline}
+.policy-index span,.vmh-policy section h2 span{color:#0054c2;font-size:12px;font-family:Inter,Arial,sans-serif;letter-spacing:.03em;font-weight:680;font-variant-numeric:tabular-nums}
+.vmh-policy section{padding:31px 0 13px;border-bottom:1px solid #e0e9f4;scroll-margin-top:6px}
+.policy-columns .vmh-policy section h2{display:flex;align-items:baseline;gap:13px;margin:0 0 15px;font-size:23px;letter-spacing:-.035em}
+.vmh-policy section h2 span{background:#edf4ff;padding:6px 8px;border-radius:7px}
+.vmh-policy section:target h2 span{background:#0046ae;color:white}
+.vmh-policy section :is(a.request-link,button),.vmh-policy a.policy-back{display:inline-flex;align-items:center;gap:9px;font-weight:640;font-size:14px;border-radius:30px;text-decoration:none;padding:12px 18px;background:#0046ae;color:white;margin-bottom:17px}
+.vmh-policy a.policy-back{margin-top:26px;color:#0046ae;background:#edf4ff}
+.vmh-policy section :is(a.request-link,button):hover,.vmh-policy a.policy-back:hover{background:#032e76;color:white}
+.policy-storage{border:1px solid #dae5f5;border-radius:15px;padding:0 20px;margin-bottom:17px}
+.policy-storage>div{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:15px;padding:17px 0;font-size:14px;font-weight:600}
+.policy-storage>div+div{border-top:1px solid #e0e9f4}
+.policy-storage code{color:#0046ae;font-weight:650;overflow-wrap:anywhere}
+.policy-storage small{display:block;color:#52627d;font-size:13px;font-weight:430;margin-top:4px}
+@media(max-width:1000px){.policy-index ol,.policy-storage>div{grid-template-columns:1fr;gap:5px}}
+@media(max-width:760px){.policy-columns .policy-index{padding:19px}.policy-index ol{gap:1px}.policy-columns .vmh-policy section h2{font-size:20px;gap:10px}.policy-columns .vmh-policy>p:first-child{font-size:16px}.policy-columns .policy-title{padding:25px 18px}.policy-date{font-size:12px}.policy-columns .vmh-policy section{padding-top:24px}.policy-title :is(img,svg){flex-shrink:0}}
